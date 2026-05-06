@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gold: #D4AF37;
+  --color-gold-light: #F1C40F;
+  --color-bg-dark: #050505;
+  
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+@utility gold-gradient {
+  background: linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 100%);
+}
+
+@utility gold-text {
+  background: linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@utility glass-card {
+  background: rgba(25, 25, 25, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+}
+
+@utility sidebar-item {
+  transition: all 0.3s ease;
+  border-radius: 8px;
+  cursor: pointer;
+  
+  &:hover {
+    background: rgba(212, 175, 55, 0.1);
+    color: var(--color-gold);
+  }
+}
+
+body {
+  background-color: var(--color-bg-dark);
+  color: #E0E0E0;
+}

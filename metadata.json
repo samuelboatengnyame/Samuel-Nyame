@@ -1,0 +1,10 @@
+{
+  "name": "Bodwé Expense Tracker",
+  "description": "A premium black and gold expense tracker for smart financial management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "expense_tracking",
+    "financial_analytics",
+    "cloud_sync"
+  ]
+}

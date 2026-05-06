@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'currency', 'createdAt']) 
+        && data.keys().size() <= 5 // uid, email, displayName, currency, createdAt
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 200
+        && data.currency is string && data.currency.size() <= 10
+        && data.createdAt == request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['amount', 'categoryId', 'categoryName', 'date', 'type', 'userId', 'createdAt'])
+        && data.amount is number && data.amount > 0
+        && data.categoryId is string && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() <= 100
+        && data.date is string // ISO string
+        && data.type in ['expense', 'income']
+        && data.userId == request.auth.uid
+        && data.createdAt == request.time
+        && (data.keys().size() <= 8); // amount, categoryId, categoryName, date, note, type, userId, createdAt
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'icon'])
+        && data.name is string && data.name.size() <= 50
+        && data.icon is string && data.icon.size() <= 50
+        && (data.userId == null || data.userId == request.auth.uid);
+    }
+
+    // Match Groups
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'currency'])
+        && (incoming().displayName is string || incoming().displayName == null)
+        && (incoming().currency is string);
+    }
+
+    match /transactions/{transactionId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTransaction(incoming());
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid
+        && isValidTransaction(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'categoryId', 'categoryName', 'date', 'note', 'type']);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /categories/{categoryId} {
+      allow list: if isSignedIn() && (resource.data.userId == null || resource.data.userId == request.auth.uid);
+      allow get: if isSignedIn() && (resource.data.userId == null || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidCategory(incoming());
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && isValidCategory(incoming());
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
